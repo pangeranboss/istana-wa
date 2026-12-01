@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- v1.2: needed to install the downloaded update APK. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:allowBackup="true"
+        android:label="Istana WA"
+        android:icon="@drawable/ic_launcher"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+
+        <!-- v1.2: serves the downloaded update APK to the system installer. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.istana.waweb.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Home screen: list of 10 slots. -->
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- The single WebView activity. Never launched directly: each
+             slot launches it through its own alias below, in that slot's
+             own process, so each slot gets isolated WebView storage. -->
+        <activity
+            android:name=".WaActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
+
+        <activity-alias
+            android:name=".Wa1"
+            android:targetActivity=".WaActivity"
+            android:process=":wa1"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa2"
+            android:targetActivity=".WaActivity"
+            android:process=":wa2"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa3"
+            android:targetActivity=".WaActivity"
+            android:process=":wa3"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa4"
+            android:targetActivity=".WaActivity"
+            android:process=":wa4"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa5"
+            android:targetActivity=".WaActivity"
+            android:process=":wa5"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa6"
+            android:targetActivity=".WaActivity"
+            android:process=":wa6"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa7"
+            android:targetActivity=".WaActivity"
+            android:process=":wa7"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa8"
+            android:targetActivity=".WaActivity"
+            android:process=":wa8"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa9"
+            android:targetActivity=".WaActivity"
+            android:process=":wa9"
+            android:exported="false" />
+        <activity-alias
+            android:name=".Wa10"
+            android:targetActivity=".WaActivity"
+            android:process=":wa10"
+            android:exported="false" />
+    </application>
+</manifest>

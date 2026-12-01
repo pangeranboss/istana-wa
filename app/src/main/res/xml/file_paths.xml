@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v1.2: FileProvider paths for the updater — the downloaded update APK
+     lives in the public Downloads folder and is handed to the system
+     installer through this provider. -->
+<paths>
+    <external-path name="downloads" path="Download/" />
+</paths>
