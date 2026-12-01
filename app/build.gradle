@@ -14,18 +14,22 @@ android {
         applicationId 'com.istana.waweb'
         minSdk 21
         targetSdk 34
-        versionCode 3
-        versionName '1.2'
+        versionCode 5
+        versionName '1.4'
     }
 
     signingConfigs {
-        // Prototype: sign the release build with the standard debug keystore
-        // so the APK is installable as-is. AGP auto-creates it if missing.
+        // v1.3: dedicated project keystore (app/istana-wa.keystore, alias
+        // istana-wa). The old /root/.android/debug.keystore was WIPED by a
+        // VM replacement on 2026-12-01, so v1.0-v1.2's signer is lost and
+        // v1.3 needs a fresh install. The keystore file lives in home
+        // (persists across VM replacements) and is git-ignored — NEVER
+        // push it to the public repo.
         debug {
-            storeFile file("${System.getProperty('user.home')}/.android/debug.keystore")
-            storePassword 'android'
-            keyAlias 'androiddebugkey'
-            keyPassword 'android'
+            storeFile file("istana-wa.keystore")
+            storePassword 'istana-wa'
+            keyAlias 'istana-wa'
+            keyPassword 'istana-wa'
         }
     }
 
