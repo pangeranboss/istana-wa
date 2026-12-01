@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
+        android:name=".IstanaWaApp"
         android:allowBackup="true"
         android:label="Istana WA"
         android:icon="@drawable/ic_launcher"
@@ -31,6 +32,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Crash log viewer (v1.3): shows the log recorded by the
+             global uncaught-exception handler. -->
+        <activity
+            android:name=".CrashLogActivity"
+            android:exported="false" />
 
         <!-- The single WebView activity. Never launched directly: each
              slot launches it through its own alias below, in that slot's

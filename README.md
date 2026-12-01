@@ -7,10 +7,10 @@ ke istanavirtual").
 
 ## What it is
 
-- **App label:** Istana WA · **package:** `com.istana.waweb` · version 1.2 (3)
+- **App label:** Istana WA · **package:** `com.istana.waweb` · version 1.3 (4)
 - **Repo:** https://github.com/pangeranboss/istana-wa (public, full source)
 - **Update feed:** https://raw.githubusercontent.com/pangeranboss/istana-wa/main/updates/latest.json
-- **Release v1.2:** https://github.com/pangeranboss/istana-wa/releases/tag/v1.2
+- **Release v1.3:** https://github.com/pangeranboss/istana-wa/releases/tag/v1.3 (live 2026-12-01 12:47 WIB; feed still points at v1.2 until the user confirms v1.3 installed — see "v1.3 changes")
 - **Home screen:** 10 slots (WA 1 … WA 10). Tapping a slot opens that
   account's WebView.
 - **Isolation:** one `WaActivity` class, launched through 10
@@ -45,6 +45,16 @@ ke istanavirtual").
 - **Persistence:** JavaScript, DOM storage, cookies incl. third-party —
   login survives app restarts, per slot.
 - **Downloads** from chats go through the system DownloadManager.
+- **Crash logger (v1.3):** a global uncaught-exception handler
+  (`IstanaWaApp`, installed in `Application.onCreate`, so it covers
+  the main process AND every :waN slot process) appends the stack
+  trace + timestamp + Android version + app version + process name
+  to the crash log. The log lives in the app's private files
+  (`crash-log.txt`) and is mirrored into public
+  `Downloads/IstanaWA/crash-log.txt` (MediaStore, best effort). The
+  home screen has a "Lihat Log Crash" button that opens
+  `CrashLogActivity` (read + share + clear). Nothing leaves the
+  phone unless the user taps Bagikan.
 - **Permissions:** INTERNET + REQUEST_INSTALL_PACKAGES (v1.2, for the
   updater). No ads, no tracking, one library: androidx.core (FileProvider).
 - **Built-in updater (v1.2):** on launch the home screen silently
@@ -65,12 +75,95 @@ ke istanavirtual").
 
 ## Files
 
-- `istana-wa-release.apk` — v1.2, 1,158,280 bytes,
-  SHA256 `99735882949765dbf3de88e91f08abb30b697c3875252e7c6c57d6f6a50fd6c9`
-  (signed with the standard debug keystore, apksigner verify v1+v2 OK;
-  signer SHA-256 identical to v1.0/v1.1, see below).
+- `istana-wa-release.apk` — v1.3, versionCode 4, 1.161.280 bytes,
+  SHA256 `1fd3fe498652b00a1b7e27b71d76d575736b39c37f7c8cf062340c9477930130`,
+  signer SHA-256 `f9356d876b671b99c7888eb416f17135165d927fc9f6fa24811b205d54bc0ac8`
+  (NEW key — see "v1.3 changes"; v1.2 file was 1,158,280 bytes,
+  SHA256 `99735882949765dbf3de88e91f08abb30b697c3875252e7c6c57d6f6a50fd6c9`,
+  signer `18f176c2…`, now lost).
+- `app/istana-wa.keystore` — the v1.3+ signing keystore (alias
+  istana-wa, git-ignored, NEVER push to the public repo).
 - Source: `app/src/main/java/com/istana/waweb/` (`HomeActivity.java`,
-  `WaActivity.java`, `UpdateChecker.java`), `app/src/main/AndroidManifest.xml`.
+  `WaActivity.java`, `UpdateChecker.java`, `IstanaWaApp.java`,
+  `CrashLog.java`, `CrashLogActivity.java`), `app/src/main/AndroidManifest.xml`.
+
+## v1.3 changes (2026-12-01) — crash fix
+
+**Symptom (user test 12:25 WIB):** v1.2 home screen works (10 slot
+buttons + CEK UPDATE render). Tapping a slot opens the WA Web
+loading screen (WhatsApp logo + "Terenkripsi secara end-to-end"),
+then the app dies: system dialog "Istana WA terus berhenti".
+
+**Diagnosis (from the code, not from a phone log — no stack trace
+was available):** the page had already rendered, so
+`WebView.setDataDirectorySuffix` is NOT the cause — its call order
+was verified: it runs in `WaActivity.onCreate` before any WebView
+is created in the process. The crash chain is:
+1. WA Web's heavy desktop JS kills the WebView **renderer process**
+   (almost certainly low memory on the user's low-end Transsion
+   phone). The app did not override `onRenderProcessGone`, so the
+   framework destroyed the WebView.
+2. The delayed fit runnables posted by `onPageFinished` (+800 ms,
+   +2000 ms) then called `evaluateJavascript()` on the destroyed
+   WebView, which throws `IllegalStateException` — uncaught, so the
+   whole :waN process died and Android showed "terus berhenti".
+3. The same hazard existed in `onPause`/`onResume`/`onBackPressed`,
+   which called WebView methods without a destroyed-state check.
+
+**Fix in `WaActivity.java`:**
+- `onRenderProcessGone` overridden, returns `true` (handled):
+  reloads the page up to 3 times (1.2 s apart) instead of letting
+  the WebView be destroyed; after 3 deaths it shows a toast that
+  the page is too heavy and suggests closing other apps. The reload
+  counter resets on every successful `onPageFinished`.
+- `webViewDestroyed` flag guards every WebView call
+  (`fitPageToScreen`, `onPause`, `onResume`, `onBackPressed`,
+  `onDestroy`); `evaluateJavascript`/`reload`/lifecycle calls are
+  wrapped in try/catch for `IllegalStateException` and logged.
+- Delayed fit/reload runnables are stored as fields and cancelled
+  in `onDestroy` (marked destroyed first, then destroy).
+- `setDataDirectorySuffix` wrapped in try/catch: a failure now
+  degrades to the shared data directory + a toast + a log entry
+  instead of crashing the slot. The static guard is unchanged
+  (per-process, so a fresh :waN process always gets its suffix).
+
+**Crash logger (new files `IstanaWaApp.java`, `CrashLog.java`,
+`CrashLogActivity.java`):** global handler records every future
+crash with stack trace + timestamp + Android/app version + process
+name; home screen button "Lihat Log Crash" opens the viewer
+(read/share/clear). See the "Crash logger" bullet above.
+
+- versionCode 4, versionName 1.3.
+- **In-place update over v1.2: TIDAK BISA — harus install baru.**
+  Kunci tanda tangan v1.0–v1.2 (`/root/.android/debug.keystore`)
+  HILANG karena server restart (VM replacement menghapus /root).
+  v1.3 ditandatangani kunci BARU (`app/istana-wa.keystore`, alias
+  `istana-wa`, signer SHA-256
+  `f9356d876b671b99c7888eb416f17135165d927fc9f6fa24811b205d54bc0ac8`),
+  jadi Android menolak install timpa v1.2. Cara install v1.3:
+  uninstall Istana WA dulu, baru install v1.3 — tidak ada login
+  yang hilang karena slot v1.2 crash sebelum sempat login.
+  Keystore baru disimpan di project (home, persisten) dan
+  git-ignored, jadi tidak akan hilang lagi. **Feed
+  `updates/latest.json` SENGAJA masih menunjuk v1.2** sampai user
+  mengonfirmasi v1.3 ter-install — supaya updater v1.2 tidak
+  menawarkan update yang gagal di-install; setelah v1.3 terpasang,
+  feed di-update ke v1.3 dan updater jalan lagi normal.
+- **BUILD + RILIS SELESAI 2026-12-01 12:47 WIB (oleh Evelyn,
+  setelah user bilang "gass aja"):** release build sukses,
+  `apksigner verify` v1+v2 OK, APK
+  `istana-wa-release.apk` 1.161.280 byte, SHA256
+  `1fd3fe498652b00a1b7e27b71d76d575736b39c37f7c8cf062340c9477930130`,
+  rilis GitHub https://github.com/pangeranboss/istana-wa/releases/tag/v1.3.
+  Hambatan saat build: distribusi Gradle 8.7 + cache AGP ikut
+  terhapus VM replacement (diperbaiki dengan unduh ulang zip
+  Gradle via curl + buat ulang `/opt/bb/gradle-home/gradle.properties`
+  dari template + impor CA egress terbaru r18 ke cacerts JDK —
+  lihat AGENTS.md).
+- **Phone test still the user's job:** the fix is reasoned from the
+  code, not proven on his phone. If v1.3 still crashes, the crash
+  log (home screen → Lihat Log Crash, or
+  Downloads/IstanaWA/crash-log.txt) will show the real stack trace.
 
 ## v1.2 changes (2026-12-01)
 

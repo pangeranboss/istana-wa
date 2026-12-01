@@ -60,6 +60,20 @@ public class HomeActivity extends Activity {
         // Silent update check on launch (v1.2): no popup when up to date.
         UpdateChecker.check(this, true);
 
+        Button crashLogButton = new Button(this);
+        crashLogButton.setText("Lihat Log Crash");
+        crashLogButton.setLayoutParams(new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        crashLogButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(HomeActivity.this,
+                        CrashLogActivity.class));
+            }
+        });
+        layout.addView(crashLogButton);
+
         for (int slot = 1; slot <= SLOT_COUNT; slot++) {
             Button button = new Button(this);
             button.setText("WA " + slot);
